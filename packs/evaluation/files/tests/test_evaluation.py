@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from eval.errors import ContractError
+from {{cookiecutter.project_slug}}.errors import ContractError
 from {{cookiecutter.project_slug}}.evaluation import (
     EvalResult,
     compare,
@@ -19,6 +19,7 @@ from {{cookiecutter.project_slug}}.evaluation import (
     rollback,
     run_eval,
     save_skill,
+    subscribe,
     validate_skill,
 )
 
@@ -190,3 +191,27 @@ def test_load_skill_missing(tmp_path) -> None:  # type: ignore[no-untyped-def]
     _redirect(tmp_path)
     with pytest.raises(ContractError):
         load_skill("ghost")
+
+
+def test_subscribe_promotes_candidate(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from {{cookiecutter.project_slug}}.events import EventBus
+
+    _redirect(tmp_path)
+    save_skill(_candidate_skill())
+    (tmp_path / "my-skill.jsonl").write_text(
+        json.dumps({"id": "c1", "input": 1, "expected": 1}) + "\n", encoding="utf-8"
+    )
+    bus = EventBus()
+    subscribe(bus, executor=lambda x: x)
+    bus.publish(
+        {
+            "type": "skill_patch",
+            "actor": "agent",
+            "payload": {
+                "skill_name": "my-skill",
+                "status": "candidate",
+                "skill": _candidate_skill(),
+            },
+        }
+    )
+    assert load_skill("my-skill")["status"] == "active"

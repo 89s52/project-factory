@@ -9,6 +9,7 @@ from {{cookiecutter.project_slug}}.learning.store import (
     save_skill,
     skill_file,
     slugify,
+    subscribe,
     validate_skill,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "save_skill",
     "skill_file",
     "slugify",
+    "subscribe",
     "validate_skill",
 ]

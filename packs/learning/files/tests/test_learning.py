@@ -11,6 +11,7 @@ from {{cookiecutter.project_slug}}.learning import (
     load_skills,
     save_skill,
     slugify,
+    subscribe,
     validate_skill,
 )
 
@@ -107,6 +108,27 @@ def test_candidate_from_review_event() -> None:
     assert skill["source"] == "agent"
     assert skill["version"] == 1
     assert skill["steps"] == ["清理临时文件", "再跑测试"]
+
+
+def test_subscribe_emits_candidate_patch(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import {{cookiecutter.project_slug}}.learning.store as mod
+    from {{cookiecutter.project_slug}}.events import EventBus
+
+    mod.SKILLS_DIR = tmp_path
+    bus = EventBus()
+    subscribe(bus, skills_dir=tmp_path)
+    bus.publish(
+        {
+            "type": "review",
+            "actor": "agent",
+            "payload": {"skill_name": "rev-x", "lesson": "复盘经验"},
+        }
+    )
+    assert (tmp_path / "rev-x.json").exists()
+    patches = bus.of_type("skill_patch")
+    assert len(patches) == 1
+    assert patches[0]["payload"]["status"] == "candidate"
+    assert patches[0]["payload"]["skill_name"] == "rev-x"
 
 
 def test_candidate_from_task_fail_with_defaults() -> None:

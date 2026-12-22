@@ -8,6 +8,7 @@ import pytest
 
 from {{cookiecutter.project_slug}}.context import (
     ContextWindow,
+    SkillRegistry,
     Task,
     claim,
     complete,
@@ -83,6 +84,38 @@ def test_window_append_and_render() -> None:
     rendered = win.render()
     assert "user: 你好" in rendered
     assert "assistant: 你好" in rendered
+
+
+def test_skill_registry_recalls_only_active() -> None:
+    from {{cookiecutter.project_slug}}.events import EventBus
+
+    bus = EventBus()
+    registry = SkillRegistry()
+    registry.subscribe(bus)
+    active = {"name": "s1", "when": "遇到时", "steps": ["做 x"], "version": 1}
+    bus.publish(
+        {
+            "type": "skill_patch",
+            "actor": "agent",
+            "payload": {"skill_name": "s1", "status": "active", "skill": active},
+        }
+    )
+    bus.publish(
+        {
+            "type": "skill_patch",
+            "actor": "agent",
+            "payload": {
+                "skill_name": "s2",
+                "status": "candidate",
+                "skill": {"name": "s2"},
+            },
+        }
+    )
+    assert "s1" in registry.active
+    assert "s2" not in registry.active
+    win = ContextWindow(max_chars=10000)
+    assert registry.inject(win) == 1
+    assert "s1" in win.render()
 
 
 def test_window_fit_drops_low_priority_oldest() -> None:

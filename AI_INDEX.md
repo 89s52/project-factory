@@ -46,9 +46,10 @@ project-factory/
 
 ## 当前状态
 
-已完成（self_test 七场景全绿验证，门禁跑通）：
+已完成（self_test 八场景全绿验证，门禁跑通）：
 - 骨架：治理四件套 + 质量门禁（ruff/mypy/pytest 覆盖率 80%）+ 铁律注入（AGENTS/CLAUDE/.trae）+ CI 工作流
 - 智能体能力包（六支柱已全部落地）：constraint / memory / evaluation / observability / context / learning
+- 学习闭环（事件流解耦，B）：骨架提供 EventBus，learning / evaluation / context 三包只靠事件通信、互不 import；task_fail / review → learning 产 candidate → evaluation 评测转正（无评测集则拒绝不上岗）→ context 召回注入。loop 场景端到端验证（56 测试全过，覆盖率 94%）
 - 通用工程能力包：fastapi / storage / queue / worker / transport / plugin（迁移自旧模板，已适配新框架）
 - 框架自身门禁：根 pyproject.toml + ruff/mypy，生成器脚本自身也守规矩
 - 开发辅助：项目级 skill `.trae/skills/add-capability-pack`（新建能力包标准化流程，下次加包照着走）、`.trae/skills/project-handoff`（接手进场 + 收尾收口的强制流程检查清单）

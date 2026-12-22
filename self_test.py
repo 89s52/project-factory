@@ -30,6 +30,12 @@ SCENARIOS = [
     {"name": "ctx", "packs": "context", "extras": "", "desc": "智能体项目（上下文编排）"},
     {"name": "learn", "packs": "learning", "extras": "", "desc": "智能体项目（沉淀进化）"},
     {
+        "name": "loop",
+        "packs": "learning,evaluation,context",
+        "extras": "",
+        "desc": "智能体项目（学习闭环）",
+    },
+    {
         "name": "eng",
         "packs": "fastapi,storage,queue,worker,transport,plugin",
         "extras": "api",

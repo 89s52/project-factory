@@ -239,3 +239,46 @@ def reject(skill_name: str, actor: str = "agent") -> bool:
     save_skill(skill)
     _log_event(skill_name, "reject", None, actor, success=True)
     return True
+
+
+def subscribe(
+    bus: Any,
+    executor: Executor,
+    actor: str = "agent",
+    min_pass_rate: float = DEFAULT_PASS_RATE,
+) -> None:
+    """订阅 skill_patch(candidate)，跑评测后转正/拒绝，再发布 skill_patch(status)。
+
+    无评测集（cases 为空）时 passes_gate 为 False → 不转正，保持"无评测不上岗"。
+    bus duck-typed；本包不 import learning / context。
+    """
+
+    def _on_patch(event: dict[str, Any]) -> None:
+        payload = event.get("payload") or {}
+        if payload.get("status") != "candidate":
+            return
+        skill_name = str(payload.get("skill_name") or "")
+        if not skill_name:
+            return
+        cases = load_cases(skill_name)
+        result = run_eval(skill_name, cases, executor)
+        if passes_gate(result, min_pass_rate):
+            promote(skill_name, result, actor, min_pass_rate)
+            new_status = "active"
+        else:
+            reject(skill_name, actor)
+            new_status = "rejected"
+        bus.publish(
+            {
+                "type": "skill_patch",
+                "actor": actor,
+                "success": True,
+                "payload": {
+                    "skill_name": skill_name,
+                    "status": new_status,
+                    "skill": payload.get("skill") or {},
+                },
+            }
+        )
+
+    bus.subscribe("skill_patch", _on_patch)

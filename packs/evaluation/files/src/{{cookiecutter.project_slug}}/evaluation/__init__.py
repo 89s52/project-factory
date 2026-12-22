@@ -12,6 +12,7 @@ from {{cookiecutter.project_slug}}.evaluation.engine import (
     rollback,
     run_eval,
     save_skill,
+    subscribe,
     validate_skill,
 )
 
@@ -27,5 +28,6 @@ __all__ = [
     "rollback",
     "run_eval",
     "save_skill",
+    "subscribe",
     "validate_skill",
 ]

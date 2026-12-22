@@ -10,6 +10,7 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_DIR = PROJECT_ROOT / "skills"
@@ -132,3 +133,30 @@ def learn(events: list[dict], skills_dir: Path | None = None) -> list[dict]:
         existing.add(skill["name"])
         added.append(skill)
     return added
+
+
+def subscribe(bus: Any, actor: str = "agent", skills_dir: Path | None = None) -> None:
+    """订阅复盘/失败事件，产出 candidate 技能并发布 skill_patch 事件。
+
+    bus 只需具备 subscribe(type, cb) / publish(event)（duck-typed）；
+    本包不 import 骨架或其他能力包，符合包间解耦红线。
+    """
+
+    def _on_event(event: dict[str, Any]) -> None:
+        added = learn([event], skills_dir)
+        for skill in added:
+            bus.publish(
+                {
+                    "type": "skill_patch",
+                    "actor": actor,
+                    "success": True,
+                    "payload": {
+                        "skill_name": skill["name"],
+                        "status": "candidate",
+                        "skill": skill,
+                    },
+                }
+            )
+
+    for event_type in LEARN_TRIGGERS:
+        bus.subscribe(event_type, _on_event)
