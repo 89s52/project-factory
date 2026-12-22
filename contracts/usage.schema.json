@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://project-factory/contracts/usage.schema.json",
+  "title": "Usage Record",
+  "description": "技能/记忆的使用记录。evaluation 能力包据此算命中率、成功率、转正率。",
+  "type": "object",
+  "required": ["timestamp", "session_id", "target_type", "target_id", "action", "outcome"],
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": ["string", "null"]
+    },
+    "target_type": {
+      "type": "string",
+      "enum": ["skill", "memory"]
+    },
+    "target_id": {
+      "type": "string",
+      "description": "技能 name 或记忆 id"
+    },
+    "action": {
+      "type": "string",
+      "enum": ["inject", "used", "skipped", "corrected"],
+      "description": "注入/实际使用/跳过/被纠正"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["success", "failure", "unknown"],
+      "description": "使用结果：成功/失败/未知"
+    }
+  },
+  "additionalProperties": false
+}

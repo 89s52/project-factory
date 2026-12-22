@@ -1,0 +1,8 @@
+{
+  "project_name": "my-project",
+  "project_slug": "my_project",
+  "project_short_description": "一句话说明这个项目做什么",
+  "python_version": "3.11",
+  "version": "0.1.0",
+  "author": "project-factory"
+}

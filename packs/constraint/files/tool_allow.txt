@@ -1,0 +1,12 @@
+# 工具白名单：每行一个允许执行的工具名，# 开头为注释。
+# 不在此列表的工具调用会被审批闸拦截（approval.approve 返回 False）。
+# 这是硬约束的托底：提示词让智能体"愿意"守规矩，白名单让它"不得不"守。
+
+read
+write
+edit
+glob
+grep
+ls
+python
+git

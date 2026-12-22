@@ -1,0 +1,3 @@
+name = "evaluation"
+description = "评估与上岗支柱：评测集、上岗门槛、技能转正/回滚/拒绝，动作留痕"
+requires = []

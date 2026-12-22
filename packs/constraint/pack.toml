@@ -1,0 +1,4 @@
+name = "constraint"
+description = "约束支柱：工具白名单 + 审批闸，非白名单工具不执行，审批留痕"
+requires = []
+extra = "生成后在项目根 tool_allow.txt 维护白名单；审批日志在 logs/approval.log"

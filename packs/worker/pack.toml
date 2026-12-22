@@ -1,0 +1,4 @@
+name = "worker"
+description = "分布式执行器：领取、执行、ack/nack"
+requires = ["queue"]
+extra = ""

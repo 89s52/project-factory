@@ -1,0 +1,3 @@
+name = "queue"
+description = "文件队列：原子写 + 租约 + 重试"
+extra = ""

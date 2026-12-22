@@ -1,0 +1,4 @@
+name = "memory"
+description = "记忆支柱：热冷分层 + scope + 读写骨架 + 契约校验"
+requires = []
+extra = "记忆存在 memories/hot 与 memories/cold；条目必须过 memory.schema.json"

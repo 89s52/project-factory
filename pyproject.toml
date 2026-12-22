@@ -1,0 +1,23 @@
+# project-factory 自身的质量配置。
+# 框架自身也要守自己的规矩（见 DESIGN.md §9）。
+# 注意：skeleton/ 和 packs/ 下是带 {{cookiecutter.*}} 占位符的模板，不是合法 Python，
+# 必须排除，只检查根目录的生成器脚本。
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["skeleton", "packs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "UP017"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+files = ["new_project.py", "self_test.py"]

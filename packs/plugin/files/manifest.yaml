@@ -1,0 +1,6 @@
+# 插件契约：id 与 AI_INDEX、manifest 三处一致
+id: "{{ cookiecutter.project_slug }}"
+name: "{{ cookiecutter.project_name }}"
+version: "{{ cookiecutter.version }}"
+entry_points:
+  plugin: "{{ cookiecutter.project_slug }}.plugin:register"

@@ -1,0 +1,5 @@
+name = "fastapi"
+description = "FastAPI 服务型入口：健康检查、版本查询、OpenAPI"
+
+[extras]
+api = ["fastapi>=0.110.0", "uvicorn>=0.30.0", "httpx>=0.27.0"]

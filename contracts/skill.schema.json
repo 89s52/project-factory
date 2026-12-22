@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://project-factory/contracts/skill.schema.json",
+  "title": "Skill",
+  "description": "一个技能文件。learning 能力包产出，运行时召回。人写的技能 source=human 只读，agent 写的 source=agent 可改。",
+  "type": "object",
+  "required": ["name", "description", "when", "steps", "verify", "version", "status", "source", "created_at"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "kebab-case 唯一名称"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "一句话说明这个技能解决什么问题"
+    },
+    "when": {
+      "type": "string",
+      "minLength": 1,
+      "description": "触发条件：什么情况下该用这个技能"
+    },
+    "steps": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1,
+      "description": "操作步骤，有序"
+    },
+    "verify": {
+      "type": "string",
+      "minLength": 1,
+      "description": "怎么验证这个技能生效了（可判定的检查）"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["candidate", "active", "rejected"],
+      "description": "候选/生效/废弃。候选区不参与召回，必须过评测门槛才能转 active"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["human", "agent"],
+      "description": "人写的只读；agent 写的可改可删"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

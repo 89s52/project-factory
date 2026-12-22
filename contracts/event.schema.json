@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://project-factory/contracts/event.schema.json",
+  "title": "Event",
+  "description": "统一事件。所有智能体动作都按此结构记录，append-only。observability 汇聚轨迹，constraint 留审批痕。",
+  "type": "object",
+  "required": ["id", "timestamp", "session_id", "type", "actor", "success"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "事件唯一 id"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "所属会话 id"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "agent_start",
+        "agent_end",
+        "tool_call",
+        "tool_result",
+        "memory_write",
+        "memory_read",
+        "skill_inject",
+        "skill_patch",
+        "signal",
+        "review",
+        "approval_grant",
+        "approval_deny",
+        "task_claim",
+        "task_done",
+        "task_fail"
+      ],
+      "description": "事件类型，枚举不可随意扩展，加类型需改契约"
+    },
+    "actor": {
+      "type": "string",
+      "description": "执行者：哪个智能体或人"
+    },
+    "payload": {
+      "type": "object",
+      "description": "事件附加数据，可序列化对象，结构由 type 决定但不强制 schema"
+    },
+    "success": {
+      "type": "boolean",
+      "description": "该动作是否成功"
+    }
+  },
+  "additionalProperties": false
+}
