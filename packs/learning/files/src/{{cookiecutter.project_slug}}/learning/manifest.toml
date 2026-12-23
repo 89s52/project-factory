@@ -1,0 +1,5 @@
+id = "learning"
+name = "沉淀与进化"
+version = "1.0.0"
+entry_point = "{{cookiecutter.project_slug}}.learning:apply"
+requires = []

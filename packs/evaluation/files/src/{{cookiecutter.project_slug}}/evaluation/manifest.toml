@@ -1,0 +1,5 @@
+id = "evaluation"
+name = "评估与上岗"
+version = "1.0.0"
+entry_point = "{{cookiecutter.project_slug}}.evaluation:apply"
+requires = ["learning"]

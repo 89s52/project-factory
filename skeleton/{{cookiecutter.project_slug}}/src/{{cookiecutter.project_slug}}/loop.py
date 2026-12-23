@@ -1,27 +1,29 @@
-"""学习闭环接线：把 learning / evaluation / context 挂到事件总线上。
+"""学习闭环接线：用 PluginLoader 声明式装配能力包。
 
-宿主（骨架）只负责接线，不编排业务——业务流转靠事件触发：
-  task_fail / review → learning 产 candidate → skill_patch(candidate)
-  → evaluation 评测转正 → skill_patch(active) → context 召回注入
+宿主（骨架）只负责创建 Context + 启动加载器，不编排业务、不硬编码包名——
+装了哪些能力包由 src 下的 manifest.toml 决定，加载器按依赖拓扑自动装配。
+业务流转靠事件触发：task_fail → candidate → 转正 → 召回注入。
 
-用 importlib 动态探测可选包：没装的包自动跳过，普通项目不受影响；
-动态导入也让 mypy 在缺包项目里不报静态解析错误。
+没装任何 manifest.toml 的项目，connected 为空，不报错（普通项目安全）。
 """
 
 from __future__ import annotations
 
-import importlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+
+from .kernel import Context, PluginLoader, services
 
 
 @dataclass
 class Loop:
-    """接线结果：总线 + 技能注册表（供构建上下文时注入）+ 各包接入状态。"""
+    """接线结果：总线 + 技能注册表 + 各包接入状态 + 内核 ctx（供取用服务）。"""
 
     bus: Any
-    registry: Any  # context.SkillRegistry | None
+    registry: Any = None  # context.SkillRegistry | None
     connected: dict[str, bool] = field(default_factory=dict)
+    ctx: Context | None = None
 
 
 def wire_up(
@@ -29,29 +31,16 @@ def wire_up(
     executor: Any | None = None,
     actor: str = "agent",
 ) -> Loop:
-    """注册各能力包的事件订阅，返回 Loop。没装的包对应 connected=False。"""
-    registry: Any = None
-    connected: dict[str, bool] = {}
-    pkg = __package__ or "{{cookiecutter.project_slug}}"
+    """扫描 src 下的 manifest.toml，按依赖拓扑装配能力包，返回 Loop。"""
+    ctx = Context(bus=bus)
+    ctx.service(services.ACTOR, actor)
+    if executor is not None:
+        ctx.service(services.EXECUTOR, executor)
 
-    for name in ("learning", "evaluation"):
-        try:
-            module = importlib.import_module(f"{pkg}.{name}")
-        except ImportError:
-            connected[name] = False
-            continue
-        if name == "learning":
-            module.subscribe(bus, actor=actor)
-        else:
-            module.subscribe(bus, executor=executor or (lambda value: value), actor=actor)
-        connected[name] = True
+    loader = PluginLoader()
+    src_root = Path(__file__).resolve().parent
+    loader.discover(src_root)
+    connected = loader.setup(ctx)
 
-    try:
-        skills_module = importlib.import_module(f"{pkg}.context.skills")
-        registry = skills_module.SkillRegistry()
-        registry.subscribe(bus)
-        connected["context"] = True
-    except ImportError:
-        connected["context"] = False
-
-    return Loop(bus=bus, registry=registry, connected=connected)
+    registry = ctx.inject(services.SKILLS_REGISTRY)
+    return Loop(bus=bus, registry=registry, connected=connected, ctx=ctx)

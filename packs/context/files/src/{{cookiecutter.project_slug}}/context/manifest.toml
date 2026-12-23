@@ -1,0 +1,5 @@
+id = "context"
+name = "上下文与编排"
+version = "1.0.0"
+entry_point = "{{cookiecutter.project_slug}}.context:apply"
+requires = []

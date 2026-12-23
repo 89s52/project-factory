@@ -6,7 +6,9 @@
 
 ## TASK-001：统一极简内核 + 插件框架融合
 
-- **状态**：方案设计完成 ✅，**待启动实施**（用户将新建任务启动）
+- **状态**：**已完成** ✅（2026-12-23，本地 commit 未推送）
+- **分支**：`feature-TASK-001-unified-kernel`
+- **打卡**：[flow-TASK-001.md](flow-TASK-001.md)
 - **发起**：2026-12-22
 - **目标**：从工作区 5 个已落地内核项目（metaproto/step-quote、pm-bo、pde_engine）提炼最好经验，进化出统一极简内核，融合进 project-factory 生成骨架。生成的每个项目 = 规矩纪律 + 统一内核 + 能力插件。
 
@@ -38,8 +40,8 @@
 - **阶段 0（先跑）**：干净环境跑 `python self_test.py` 全 8 场景，记录测试数 + 覆盖率 → 作为不退化基线（回填方案附录）
 - **阶段 1**：落地内核（新增 `skeleton/.../kernel/` 3 文件 + `tests/test_kernel.py`；改 `events.py` 补异常隔离）→ 跑 test_events + test_kernel 全绿
 - **阶段 2**：装配升级 + 闭环三包迁移（learning/evaluation/context 加 apply(ctx) + manifest.toml）→ test_loop 端到端全绿
-- **阶段 3**：其余能力包评估铺开
-- **阶段 4**：全量门禁对比基线 + 回写 AI_INDEX
+- **阶段 3**：其余能力包评估铺开 → 结论：9 个包（memory/constraint/observability/fastapi/storage/queue/worker/transport/plugin）均为库/适配器性质，直接 import 使用、不通过事件总线协作、不需注册 ctx 服务，加 apply 会产生空壳，**暂不 apply 化**（符合"只改必要的"）。后续若有包需要订阅总线或注册服务，再单独加 manifest.toml+apply。
+- **阶段 4**：全量门禁对比基线（已全绿、覆盖率全≥基线）+ 回写 AI_INDEX + 经验回流 + 本地 commit
 
 ### 约束（新任务必须遵守）
 

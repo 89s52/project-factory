@@ -77,7 +77,8 @@ project-factory/
 - **TASK-003 治理门禁强制 + 质量看板**：生成项目的 `scripts/check.py` 新增 `check_governance()`，按档位（读 `PROJECT_CONSTITUTION.md`）校验治理产物齐全——文件存在 + 必填章节标题，缺了门禁红不许合入；落地质量看板模板 `laws/templates/quality-board.md`（缺陷 / 评审 / 测试三栏，append-only），L 档生成即注入 `project-room/04-monitoring/` 并纳入校验。**验证：self_test 9 场景全绿（新增 gov_l L 档场景），原 8 场景零退化；负向断言确认缺文件被门禁拦截并报「治理产物」；工厂门禁 ruff/format/mypy 全绿。**
 - **TASK-004 开发流程强制打卡**：`laws/01-agent.md` 把「进场顺序」升级为「开发闭环七步打卡」（需求分析→范围确认→任务分解→起分支→进度→质量→收尾），每任务一个独立 `flow-<TASK-ID>.md`（机器可解析格式），门禁硬卡跳步；`03-governance.md` 五过程组与七步对齐；新增打卡模板 `laws/templates/flow.md`；`check.py` 加 `check_task_flow()`（进行中不跳步、已完成必全勾，L 档校验产物存在）。多智能体并行各改各的 flow 文件，零冲突。**验证：self_test 10 场景全绿（新增 flow_m 场景，正负向断言通过），原 9 场景零退化；工厂门禁 ruff/format/mypy 全绿。**
 
+- **TASK-001 统一极简内核 + 插件框架融合**：提炼工作区 5 个已落地内核项目（metaproto/step-quote、pm-bo、pde_engine）的最好经验，落地统一极简内核进生成骨架——新增 `skeleton/.../kernel/`（`context.py` 服务注册表+事件总线组合+可逆生命周期、`loader.py` PluginLoader 声明式装配、`services.py` 服务名常量）+ `tests/test_kernel.py`（34 测试，覆盖 context 全部分支与 loader 成功/错误分支）；`events.py` 补异常隔离（单 callback 抛错不影响其余）与 `subscribe()` 返回 disposer、新增 `reset()`；闭环三包（learning/evaluation/context）迁移为 `apply(ctx)` + `manifest.toml` 静态声明；`loop.py` 从硬编码 importlib 探测三包改为 PluginLoader 扫描，消灭包名硬编码。事件流走方案 B（append-only 会话日志 + EventBus），capability 走方案 A（manifest.toml 静态声明），包间零 import 靠 Context 通信。其余 9 个能力包（memory/constraint/observability/fastapi/storage/queue/worker/transport/plugin）评估为库/适配器性质，直接 import 使用，暂不 apply 化。**验证：self_test 11 场景全绿，测试数只增不减（每场景 +34 test_kernel），11 场景覆盖率全部高于基线（loop 94.37%→96.57%、plain 86.21%→97.18% 等），工厂门禁 ruff/format/mypy 全绿。**
+
 待建：
 
-- 统一极简内核 + 插件框架融合（方案已完成，待启动实施）：见 [TASKS.md](TASKS.md) TASK-001。
 - 流程打卡自动化打勾工具（待启动）：根据真实事件自动在 `flow-*.md` 打勾，不靠手动；见 [TASKS.md](TASKS.md) TASK-005。
