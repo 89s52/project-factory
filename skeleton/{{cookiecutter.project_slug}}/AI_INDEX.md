@@ -43,3 +43,13 @@
 ## 工作规范
 
 本项目所有智能体必须遵守 `laws/` 三块规范（入口文件 AGENTS.md / CLAUDE.md / .trae 含核心纪律引导）。规范是冻结契约，不得私改；改进建议投 project-factory/laws/_incubator/。
+
+## 流程打卡工具
+
+开发任务按 `laws/01-agent.md` 七步打卡，用 `scripts/flow.py` 自动验证真实事件后打勾，防止凭空造假：
+
+- `python scripts/flow.py init <TASK-ID>`：新建 `flow-<TASK-ID>.md`
+- `python scripts/flow.py tick <步> [--artifact 路径] [--note 留痕]`：校验通过才打勾（跳步 / 未切对应分支 / 门禁未绿会被拒绝）
+- `python scripts/flow.py status`：只读查看打卡进度
+
+`<步>` 接受数字 1-7 或别名（需求/范围/任务/分支/进度/质量/收尾）。`scripts/check.py` 会硬卡打卡合规。

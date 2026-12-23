@@ -58,6 +58,14 @@ SCENARIOS: list[dict[str, Any]] = [
         "flow_check": True,
         "desc": "M 档流程打卡门禁：连续打勾通过 + 跳步拦截",
     },
+    {
+        "name": "flow_auto",
+        "packs": "",
+        "extras": "",
+        "tier": "M",
+        "flow_auto": True,
+        "desc": "流程打卡自动打勾工具（flow.py）：正负向验证 + 门禁通过",
+    },
 ]
 
 
@@ -66,6 +74,55 @@ def run(cmd: list[str], cwd: Path) -> None:
     result = subprocess.run(cmd, cwd=str(cwd), check=False)
     if result.returncode != 0:
         raise SystemExit(f"自测失败（退出码 {result.returncode}）：{' '.join(cmd)}")
+
+
+def run_flow_auto(project: Path) -> None:
+    """验证 scripts/flow.py：正负向打勾，跑完后状态已完成、全勾，供后续 check.py 校验。"""
+
+    def sh(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(args, cwd=str(project), capture_output=True, text=True)
+
+    def flow(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "scripts/flow.py", *args],
+            cwd=str(project),
+            capture_output=True,
+            text=True,
+        )
+
+    # step4（分支匹配）/ step7（commit）需要 git：初始化仓库 + 切 feature 分支 + 初始提交
+    for cmd in (
+        ("git", "init"),
+        ("git", "config", "user.email", "self-test@example.com"),
+        ("git", "config", "user.name", "self-test"),
+        ("git", "checkout", "-b", "feature-TASK-999"),
+        ("git", "add", "."),
+        ("git", "commit", "-m", "init"),
+    ):
+        sh(*cmd)
+    assert flow("init", "TASK-999").returncode == 0, "flow init 失败"
+    # 负向：跳步打勾必须被拒
+    r = flow("tick", "4")
+    assert r.returncode != 0 and "跳步" in (r.stdout + r.stderr), "跳步未被拦截"
+    # 正向：顺序打勾 1-7
+    assert flow("tick", "1", "--artifact", "README.md").returncode == 0
+    assert flow("tick", "2", "--note", "范围已确认（自测）").returncode == 0
+    board = project / "TASKS.md"
+    board.write_text(
+        board.read_text(encoding="utf-8") + "\n## TASK-999：自测任务\n",
+        encoding="utf-8",
+    )
+    assert flow("tick", "3").returncode == 0
+    assert flow("tick", "4").returncode == 0  # 分支匹配
+    assert flow("tick", "5").returncode == 0
+    assert flow("tick", "6").returncode == 0, "tick 6 门禁未绿"
+    assert flow("tick", "7").returncode == 0, "tick 7 收尾失败"
+    text = (project / "flow-TASK-999.md").read_text(encoding="utf-8")
+    assert "状态：已完成" in text, "收尾后状态未置已完成"
+    # 负向：已完成后再打勾必须被拒
+    r = flow("tick", "4")
+    assert r.returncode != 0 and "已完成" in (r.stdout + r.stderr), "已完成任务未拒绝打勾"
+    print("flow_auto 正负向断言通过：跳步/造假被拒，顺序打勾+收尾全通过")
 
 
 def main() -> None:
@@ -110,6 +167,8 @@ def main() -> None:
                     "- [ ] 5. 进度 — 产物： — \n",
                     encoding="utf-8",
                 )
+            if scenario.get("flow_auto"):
+                run_flow_auto(project)
             run([sys.executable, "scripts/check.py"], project)
             # L 档：enforcement 负向断言 —— 删掉一个必填治理产物，门禁必须返回非 0
             if scenario.get("tier") == "L":

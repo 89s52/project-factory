@@ -6,7 +6,9 @@ import argparse
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="{{cookiecutter.project_short_description}}")
+    parser = argparse.ArgumentParser(
+        description="{{cookiecutter.project_short_description}}",
+    )
     parser.add_argument("--version", action="store_true", help="显示版本")
     args = parser.parse_args()
     if args.version:
