@@ -80,3 +80,4 @@ project-factory/
 待建：
 
 - 统一极简内核 + 插件框架融合（方案已完成，待启动实施）：见 [TASKS.md](TASKS.md) TASK-001。
+- 流程打卡自动化打勾工具（待启动）：根据真实事件自动在 `flow-*.md` 打勾，不靠手动；见 [TASKS.md](TASKS.md) TASK-005。
