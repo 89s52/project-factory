@@ -55,4 +55,7 @@ project-factory/
 - 开发辅助：项目级 skill `.trae/skills/add-capability-pack`（新建能力包标准化流程，下次加包照着走）、`.trae/skills/project-handoff`（接手进场 + 收尾收口的强制流程检查清单）
 - 铁律修订：`IRON_RULES.md` v1.1（收尾时主动提交本地 commit；推送远端仍需用户明确要求），生成项目重新生成即同步
 
-待建：无。智能体六支柱已全部落地。
+待建：
+- 统一极简内核 + 插件框架融合（方案已完成，待启动实施）：见 [TASKS.md](TASKS.md) TASK-001。内核能力取 metaproto、装配取 pm-bo、极简取 pde_engine，生成的项目将自带可装可卸的插件内核。现有 56 测试 + 8 场景门禁不退化。
+
+智能体六支柱已全部落地。
