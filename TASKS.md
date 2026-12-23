@@ -44,10 +44,37 @@
 ### 约束（新任务必须遵守）
 
 - 不退化：测试数只增不减，端到端行为不变
-- 包间零 import（DESIGN.md 红线 §1）
+- 包间零 import（laws/02-framework.md 能力包解耦）
 - contracts/ 冻结不动
 - 零第三方依赖（内核只用标准库）
 - 不主动 push git（本地 commit 等用户要求）
+
+---
+
+## TASK-002：升格为唯一基本法（规范收口 + 生成器接线）
+
+- **状态**：**已完成** ✅（2026-12-23，本地 commit 未推送）
+- **分支**：`feature-TASK-002-基本法升格`
+- **发起**：2026-12-23
+- **目标**：让 project-factory 成为唯一基本法权威源，承载三块规范（智能体 / 框架 / 项目管理），以后所有新项目生成即继承；旧规范 pm-constitution 降级为参考；基本法设计为活资产（候选区沉淀 + 正文冻结 + 用户确认才转正）。
+- **交底文档**：[2026-12-23_project-factory升格为基本法-变更交底.md](file:///D:/Documents/Trae-CN/default/2026-12-23_project-factory升格为基本法-变更交底.md)（已拍板，决策结论见第九节）
+
+### 实施阶段
+
+- **阶段 0（已完成）**：交底定稿 + 回写决策结论；master 基线提交（86ebd9b）；切 feature 分支；登记本任务。
+- **阶段 1（已完成）**：新建 `laws/` 三份规范（01-agent / 02-framework / 03-governance）+ `templates/`（5 骨架）+ `_incubator/`（候选沉淀区）；删除 `IRON_RULES.md` / `DESIGN.md`（回收站可恢复）；生成器自身设计并入 `AI_INDEX.md`。
+- **阶段 2（已完成）**：改 `new_project.py` 注入逻辑（权威源→laws/，入口文件只注入核心纪律 + 引导，不塞全文）+ 加 `--tier/--grade` 档位注入（S/M/L 决定治理产物量级）；四份薄模板（AI_INDEX/README/PROJECT_CONSTITUTION/LAYOUT）加厚定强制章节。
+- **阶段 3（已完成）**：`self_test.py` 全 8 场景回归通过，测试数/覆盖率与基线一致无退化（plain 14/86%、loop 56/94%、eng 91% 等）；档位 S/M/L 冒烟验证通过。
+- **阶段 4（已完成）**：`AI_INDEX.md` 重写为唯一入口（声明基本法权威源、pm-constitution 降级参考、阅读顺序引导 laws/）；清理 7 处指向已删文件的断链引用；工厂自身门禁全绿（ruff/format/mypy）。
+
+### 约束（必须遵守）
+
+- 不退化：self_test 8 场景测试数只增不减，覆盖率不低于基线
+- contracts/ 冻结不动；packs/ 能力包不动（TASK-001 内核融合另走）
+- 删旧文件与改注入逻辑绑定同一阶段，不出现中间崩溃态
+- `laws/` 正文冻结，AI 不得私改；`_incubator/` 可自由沉淀
+- 不照搬 pm-constitution 原文，全部提炼重写
+- 不主动 push git
 
 ---
 

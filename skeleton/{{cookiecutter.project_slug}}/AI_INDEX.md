@@ -2,11 +2,20 @@
 
 > {{cookiecutter.project_short_description}}
 
-新会话最小阅读清单：先读本文件 → PROJECT_CONSTITUTION.md → 目标模块 → LAYOUT.md（涉契约时）。
+## 导航（开工必读，按此顺序）
+
+1. 本文件（AI_INDEX）—— 了解项目全貌与入口
+2. `laws/` 三块规范 —— `01-agent.md`（智能体行为）、`02-framework.md`（框架工程）、`03-governance.md`（项目管理）
+3. `PROJECT_CONSTITUTION.md` —— 本项目宪章（档位、级别、覆盖声明）
+4. 任务看板（M/L 档在根目录 `TASKS.md`；S 档无看板）—— 认领任务
+5. 目标模块 → `LAYOUT.md`（涉契约时）
+6. 跑 `python scripts/check.py` 确认基线绿，才改代码
 
 ## 项目概况
 
 - 生成时间：{{cookiecutter.generated_at}}（由 project-factory 生成）
+- 档位：{{cookiecutter.tier}}（S 小任务 / M 中等 / L 大项目）
+- 级别：{{cookiecutter.grade}}（A 客户交付 / B 内部重要 / C 内部实验）
 - 项目类型：由所选能力包决定，见 PROJECT_CONSTITUTION.md
 - 数据契约：contracts/ 目录（冻结，改前走变更）
 
@@ -22,9 +31,15 @@
 
 | 决策 | 依据 | 日期 |
 |---|---|---|
-| 采用 project-factory 骨架 | 统一纪律 | {{cookiecutter.generated_at}} |
+| 采用 project-factory 骨架 + 基本法 | 统一纪律 | {{cookiecutter.generated_at}} |
+
+## 当前阶段状态
+
+> 状态：待启动 / 进行中 / 已完成。每次状态变更同步更新此处与看板。
+
+- 当前阶段：
+- 看板位置：
 
 ## 工作规范
 
-本项目所有智能体（Claude Code / Codex / Trae 等）必须遵守根目录 AGENTS.md 中的统一铁律。
-进场顺序：读本文件 → 看看板 → 跑 `python scripts/check.py` 确认基线 → 才改代码。
+本项目所有智能体必须遵守 `laws/` 三块规范（入口文件 AGENTS.md / CLAUDE.md / .trae 含核心纪律引导）。规范是冻结契约，不得私改；改进建议投 project-factory/laws/_incubator/。

@@ -10,13 +10,19 @@
 ├── tests/                                测试
 ├── scripts/                              脚本（含门禁 check.py）
 ├── contracts/                            冻结数据契约（JSON schema）
+├── laws/                                 基本法三份规范（01-agent/02-framework/03-governance）
 ├── context-snapshots/                    会话记忆
-├── AGENTS.md                             统一铁律（所有智能体入口）
-├── CLAUDE.md                             Claude Code 纪律
+├── AGENTS.md                             智能体入口（核心纪律 + 引导 laws/）
+├── CLAUDE.md                             Claude Code 入口
 ├── .trae/rules/                          Trae 规则
-├── PROJECT_CONSTITUTION.md               宪章与硬规则
+├── AI_INDEX.md                           唯一导航入口
+├── PROJECT_CONSTITUTION.md               宪章与硬规则（冻结）
 ├── README.md                             接口卡
+├── LAYOUT.md                             本文件（冻结）
 ├── CHANGELOG.md                          变更记录
+├── TASKS.md                              进度看板（M/L 档；S 档无）
+├── docs/                                 文档骨架（L 档：PRD/CR/章程）
+├── project-room/                         项目室档案（L 档：01-05 过程）
 └── pyproject.toml                        唯一配置源
 ```
 

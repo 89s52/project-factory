@@ -5,7 +5,7 @@ description: 接手或收口 project-factory 及其生成项目时的强制流�
 
 # Project Handoff
 
-接手（进场）和收口（收尾）的强制检查清单。权威源是 `IRON_RULES.md`，本文件只做对照清单，不替代铁律原文；有出入以铁律为准。
+接手（进场）和收口（收尾）的强制检查清单。权威源是 `laws/01-agent.md`（完整规范在 laws/ 三块），本文件只做对照清单，不替代规范原文；有出入以 laws/ 为准。
 
 适用两种语境：
 - **框架自身**（改生成器 / 骨架 / 能力包）：门禁 = 根目录 ruff + mypy + self_test
@@ -13,7 +13,7 @@ description: 接手或收口 project-factory 及其生成项目时的强制流�
 
 ## 进场（接手）—— 三步不得跳步
 
-出处：`IRON_RULES.md` §1
+出处：`laws/01-agent.md`（进场顺序）
 
 1. **第一动作只读 `AI_INDEX.md`**。禁止先列目录、全量 Glob、扫 `.venv` / `.git` / `node_modules`；找具体文件再定向检索。
 2. **第二动作看任务看板 / 待办**，按编号认领第一条可执行任务；没有看板先建最小看板再开工。
@@ -36,7 +36,7 @@ description: 接手或收口 project-factory 及其生成项目时的强制流�
 ## 设计红线（任何时候不可逾越，`AI_INDEX.md`）
 
 1. 能力包间禁止互相 import / 调用，只靠 `contracts/` 契约和事件通信。
-2. 铁律权威源只有 `IRON_RULES.md` 一份，入口文件由生成器注入，不手写。
+2. 基本法权威源只有 `laws/` 一份，入口文件由生成器注入核心纪律 + 引导 laws/，不手写全文。
 3. `contracts/` schema 冻结，改必须说明影响范围，不得静默改。
 4. 生成项目必须自带门禁，门禁不绿不得合入。
-5. 框架自身开发也受 `IRON_RULES.md` 约束。
+5. 框架自身开发也受 `laws/01-agent.md` 约束。

@@ -1,7 +1,7 @@
 """技能召回：订阅 skill_patch(active) 事件，存入注册表，构建上下文时注入窗口。
 
 不 import learning/evaluation（包间零依赖）；技能内容来自事件 payload，
-不读 skills/ 目录。符合 DESIGN.md §三：能力包间只靠事件 / 契约通信。
+不读 skills/ 目录。符合 laws/02-framework.md 能力包解耦原则：包间只靠事件 / 契约通信。
 """
 
 from __future__ import annotations

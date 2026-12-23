@@ -1,5 +1,5 @@
 # project-factory 自身的质量配置。
-# 框架自身也要守自己的规矩（见 DESIGN.md §9）。
+# 框架自身也要守自己的规矩（见 laws/02-framework.md）。
 # 注意：skeleton/ 和 packs/ 下是带 {{cookiecutter.*}} 占位符的模板，不是合法 Python，
 # 必须排除，只检查根目录的生成器脚本。
 

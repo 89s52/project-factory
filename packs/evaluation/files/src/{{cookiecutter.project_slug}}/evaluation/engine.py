@@ -1,6 +1,6 @@
 """评估与上岗支柱：评测集、上岗门槛、技能转正/回滚/拒绝，动作按 event 契约留痕。
 
-设计要点（见 DESIGN.md §五、§七）：
+设计要点（见 laws/02-framework.md：经验验证上岗、能力包解耦）：
 - 智能体产出的技能（source=agent, status=candidate）必须过评测门槛才能转正为 active。
 - 人写的技能（source=human）只读，本包不得自动修改其状态。
 - 评测执行器由调用方注入（executor），本包不耦合任何 LLM 或运行时。

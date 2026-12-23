@@ -10,7 +10,7 @@ description: 在 project-factory 新增能力包，按标准化流程完成 pack
 ## 0. 进场（不得跳步）
 
 1. 读 `AI_INDEX.md` 确认基线状态（场景数、已完成包、待建）。
-2. 读 `DESIGN.md` 六支柱定义 + 目标契约 schema（`contracts/*.schema.json`）+ 一个相近的现有包作蓝本（memory / evaluation / observability / context / learning）。
+2. 读 `laws/02-framework.md` 六支柱定义 + 目标契约 schema（`contracts/*.schema.json`）+ 一个相近的现有包作蓝本（memory / evaluation / observability / context / learning）。
 3. 跑 `python self_test.py` 确认基线全绿，再动代码。
 
 ## 1. 收敛边界（先想清楚再写）
