@@ -280,6 +280,12 @@ def inject_governance(destination: Path, tier: str, context: dict[str, str]) -> 
     room = destination / "project-room"
     for sub in ("01-initiation", "02-planning", "03-executing", "04-monitoring", "05-closing"):
         (room / sub).mkdir(parents=True, exist_ok=True)
+    # L 档：质量看板注入 04-monitoring（纳入门禁校验）
+    qb = templates / "quality-board.md"
+    if qb.is_file():
+        (room / "04-monitoring" / "quality-board.md").write_text(
+            qb.read_text(encoding="utf-8"), encoding="utf-8"
+        )
     (room / "README.md").write_text(
         "# 项目室档案\n\n"
         "按五大过程组归档：01 启动 / 02 规划 / 03 执行 / 04 监控 / 05 收尾。\n"

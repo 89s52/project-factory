@@ -78,6 +78,33 @@
 
 ---
 
+## TASK-003：治理产物门禁强制 + 质量看板落地
+
+- **状态**：**已完成** ✅（2026-12-23，本地 commit 未推送）
+- **分支**：`feature-TASK-003-governance-enforcement`
+- **发起**：2026-12-23
+- **目标**：让生成项目的 `scripts/check.py` 按档位校验治理产物齐全（文件存在 + 必填章节标题），缺了门禁红、不许合入；同时落地质量看板模板（L 档 `project-room/04-monitoring/quality-board.md`）并纳入校验。
+- **已拍板决策**：校验深度=文件存在+章节标题齐全；质量看板本次一起落地+纳入门禁；严格度只按 tier 不看 grade。
+
+### 实施阶段
+
+- **阶段 0（已完成）**：切分支 + 登记任务 + 跑基线门禁（全绿）。
+- **阶段 1（已完成）**：新增 `laws/templates/quality-board.md`（缺陷 / 评审 / 测试三栏，append-only）。
+- **阶段 2（已完成）**：`new_project.py` 的 `inject_governance` L 档注入 quality-board 到 `project-room/04-monitoring/`。
+- **阶段 3（已完成）**：`skeleton/.../scripts/check.py` 加 `check_governance()`：读 `PROJECT_CONSTITUTION.md` 档位，按 tier 校验文件存在 + 必填章节标题。
+- **阶段 4（已完成）**：self_test 验证不退化（原 8 场景全绿、数据与基线一致）+ 加 L 档场景（gov_l 齐全通过）+ 缺文件红门禁断言（删 docs/cr.md 被拦截，打印「治理产物」）。
+- **阶段 5（已完成）**：工厂门禁绿（ruff/format/mypy）+ 回写看板 + 本地 commit（不 push）。
+
+### 约束（必须遵守）
+
+- 不退化：self_test 现有 8 场景测试数只增不减、必须继续全绿
+- `laws/` 正文（01/02/03）冻结不动；只动 `laws/templates/`、`skeleton/`、`new_project.py`
+- enforcement 规则只按 tier，不按 grade
+- 必填章节校验用「标题存在」判定，不校验内容非空（已拍板）
+- 不主动 push git
+
+---
+
 ## 历史任务（已完成）
 
 （见 [AI_INDEX.md](AI_INDEX.md) "当前状态"：骨架、六支柱、学习闭环 B、通用工程包、框架门禁、开发辅助 skill、铁律 v1.1）

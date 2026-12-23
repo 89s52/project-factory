@@ -41,6 +41,13 @@ SCENARIOS = [
         "extras": "api",
         "desc": "通用工程包全量",
     },
+    {
+        "name": "gov_l",
+        "packs": "",
+        "extras": "",
+        "tier": "L",
+        "desc": "L 档治理产物齐全 + 门禁强制校验",
+    },
 ]
 
 
@@ -56,22 +63,22 @@ def main() -> None:
         tmp_path = Path(tmp)
         for scenario in SCENARIOS:
             print(f"\n=== 场景：{scenario['desc']} ===")
-            run(
-                [
-                    sys.executable,
-                    str(GENERATOR),
-                    "--name",
-                    scenario["name"],
-                    "--description",
-                    scenario["desc"],
-                    "--out",
-                    str(tmp_path),
-                    "--packs",
-                    scenario["packs"],
-                    "--no-input",
-                ],
-                FACTORY_ROOT,
-            )
+            gen_args = [
+                sys.executable,
+                str(GENERATOR),
+                "--name",
+                scenario["name"],
+                "--description",
+                scenario["desc"],
+                "--out",
+                str(tmp_path),
+                "--packs",
+                scenario["packs"],
+                "--no-input",
+            ]
+            if scenario.get("tier"):
+                gen_args.extend(["--tier", scenario["tier"]])
+            run(gen_args, FACTORY_ROOT)
             project = tmp_path / scenario["name"]
             extras = scenario.get("extras", "")
             all_extras = ["dev", *[item for item in extras.split(",") if item]]
@@ -83,6 +90,19 @@ def main() -> None:
             for extra in [item for item in extras.split(",") if item]:
                 assert f"{extra} = " in pyproject, f"pyproject 未注入 {extra} 依赖组"
             run([sys.executable, "scripts/check.py"], project)
+            # L 档：enforcement 负向断言 —— 删掉一个必填治理产物，门禁必须返回非 0
+            if scenario.get("tier") == "L":
+                victim = project / "docs" / "cr.md"
+                victim.unlink()
+                fail = subprocess.run(
+                    [sys.executable, "scripts/check.py"],
+                    cwd=str(project),
+                    capture_output=True,
+                    text=True,
+                )
+                assert fail.returncode != 0, "L 档治理门禁未生效：缺文件却通过"
+                assert "治理产物" in (fail.stdout + fail.stderr), "门禁未报治理产物缺失"
+                print("enforcement 负向断言通过：缺文件被门禁拦截")
             print(f"通过：{scenario['desc']}")
     print("\n全部场景通过 ✅")
 

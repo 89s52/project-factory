@@ -74,6 +74,7 @@ project-factory/
 已完成（本轮，2026-12-23）：
 
 - **TASK-002 基本法升格**：`laws/` 三块规范落地（01-agent / 02-framework / 03-governance，提炼合并自原 IRON_RULES/DESIGN 与 pm-constitution 诸法，全文重写不照搬）；生成器加 `--tier/--grade` 按档位注入治理产物（S 入口 / M +TASKS / L +docs+project-room）；生成项目注入 `laws/` 副本 + 入口引导；删除旧 IRON_RULES.md / DESIGN.md，入口统一由 AI_INDEX 引导；四份模板加厚定强制章节；建立 `_incubator` 经验沉淀回流机制。**验证：self_test 8 场景全绿无退化，工厂自身门禁 ruff/format/mypy 全绿。**
+- **TASK-003 治理门禁强制 + 质量看板**：生成项目的 `scripts/check.py` 新增 `check_governance()`，按档位（读 `PROJECT_CONSTITUTION.md`）校验治理产物齐全——文件存在 + 必填章节标题，缺了门禁红不许合入；落地质量看板模板 `laws/templates/quality-board.md`（缺陷 / 评审 / 测试三栏，append-only），L 档生成即注入 `project-room/04-monitoring/` 并纳入校验。**验证：self_test 9 场景全绿（新增 gov_l L 档场景），原 8 场景零退化；负向断言确认缺文件被门禁拦截并报「治理产物」；工厂门禁 ruff/format/mypy 全绿。**
 
 待建：
 
