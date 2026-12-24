@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from {{cookiecutter.project_slug}}.kernel import Context, Plugin, PluginLoader
+from {{cookiecutter.project_slug}}.kernel.null_service import NullService
 
 # ── Context: 服务注册表 ────────────────────────────────────────
 
@@ -498,3 +500,120 @@ def test_loader_remove_enabled_cleanup_raises(tmp_path: Path) -> None:
         loader.setup(Context())
         assert loader.remove("rmdirty") is True  # cleanup 抛错不中断 remove
         assert loader.get("rmdirty") is None
+
+
+# ── Context: require / NullService ──────────────────────────────
+
+
+def test_require_missing_raises_runtime_error() -> None:
+    ctx = Context()
+    with pytest.raises(RuntimeError, match="服务未注册"):
+        ctx.require("nope")
+    ctx.service("x", 1)
+    assert ctx.require("x") == 1
+
+
+def test_null_service_call_raises_clear_error() -> None:
+    ns = NullService()
+    with pytest.raises(RuntimeError, match="能力未安装"):
+        ns.process(1, 2, key="v")
+    # 作为 inject 的 default：缺服务启动不报错，调用时报清晰错
+    ctx = Context()
+    svc = ctx.inject("missing", NullService())
+    with pytest.raises(RuntimeError, match="能力未安装"):
+        svc.do()
+
+
+# ── PluginLoader: 禁用持久化 ────────────────────────────────────
+
+
+def test_disable_persists_and_reloads_on_new_loader(tmp_path: Path) -> None:
+    _write_plugin(tmp_path, "dp_a")
+    _write_plugin(tmp_path, "dp_b")
+    _write_plugin(tmp_path, "dp_c")
+    state_dir = tmp_path / "state"
+    disabled_file = state_dir / "disabled_plugins.json"
+    with _with_path(tmp_path):
+        loader = PluginLoader(state_dir=state_dir)
+        loader.discover(tmp_path)
+        loader.setup(Context())
+        assert loader.disable("dp_a") is True
+        assert loader.disable("dp_b") is True
+        # 落盘
+        assert disabled_file.is_file()
+        data = json.loads(disabled_file.read_text(encoding="utf-8"))
+        assert "dp_a" in data and "dp_b" in data
+        # 新 loader 重读：setup 前应用禁用，dp_a/dp_b 不装配，dp_c 正常
+        loader2 = PluginLoader(state_dir=state_dir)
+        loader2.discover(tmp_path)
+        connected = loader2.setup(Context())
+        assert connected["dp_a"] is False
+        assert connected["dp_b"] is False
+        assert connected["dp_c"] is True
+        assert "dp_a" not in loader2.enabled()
+        # enable dp_a → 清单重写（仍含 dp_b）
+        assert loader2.enable("dp_a", Context()) is True
+        data = json.loads(disabled_file.read_text(encoding="utf-8"))
+        assert "dp_a" not in data and "dp_b" in data
+        # enable 最后一个 → 清单清空，文件被删
+        assert loader2.enable("dp_b", Context()) is True
+        assert not disabled_file.exists()
+
+
+def test_disable_without_state_dir_is_memory_only(tmp_path: Path) -> None:
+    _write_plugin(tmp_path, "mem")
+    with _with_path(tmp_path):
+        loader = PluginLoader()  # state_dir=None：不落盘
+        loader.discover(tmp_path)
+        loader.setup(Context())
+        assert loader.disable("mem") is True
+        assert not (tmp_path / "disabled_plugins.json").exists()
+
+
+# ── PluginLoader: 内核服务重放 ──────────────────────────────────
+
+
+def test_register_core_service_replays_on_ctx_rebuild(tmp_path: Path) -> None:
+    _write_plugin(tmp_path, "rp")
+    with _with_path(tmp_path):
+        loader = PluginLoader()
+        loader.discover(tmp_path)
+        calls: list[str] = []
+
+        def registrar(c: Context) -> None:
+            calls.append("registered")
+            c.service("core_svc", "present")
+
+        loader.register_core_service(registrar)
+        # 第一次 setup（ctx 由外部传入）：重放注册
+        ctx1 = Context()
+        loader.setup(ctx1)
+        assert ctx1.inject("core_svc") == "present"
+        # 第二次 setup（模拟 ctx 重建 / reload）：再次重放，服务不丢
+        ctx2 = Context()
+        loader.setup(ctx2)
+        assert ctx2.inject("core_svc") == "present"
+        assert calls == ["registered", "registered"]
+
+
+# ── PluginLoader: 保护插件白名单 ────────────────────────────────
+
+
+def test_protected_plugin_cannot_be_disabled(tmp_path: Path) -> None:
+    d = tmp_path / "prot"
+    d.mkdir()
+    (d / "__init__.py").write_text(
+        "def apply(ctx):\n    ctx.service('prot', 1)\n", encoding="utf-8"
+    )
+    (d / "manifest.toml").write_text(
+        'id = "prot"\nname = "prot"\nversion = "1.0.0"\n'
+        'entry_point = "prot:apply"\nrequires = []\nprotected = true\n',
+        encoding="utf-8",
+    )
+    with _with_path(tmp_path):
+        loader = PluginLoader()
+        loader.discover(tmp_path)
+        loader.setup(Context())
+        assert loader.get("prot").protected is True
+        assert loader.disable("prot") is False  # 保护插件被拒
+        assert "prot" in loader.enabled()  # 仍启用

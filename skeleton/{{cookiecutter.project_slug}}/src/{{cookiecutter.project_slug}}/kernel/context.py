@@ -50,6 +50,17 @@ class Context:
             raise KeyError(f"未注册的服务: {name}")
         return self._services[name]
 
+    def require(self, name: str) -> Any:
+        """取用服务，缺则抛 RuntimeError（比 resolve 的 KeyError 更友好）。
+
+        明确告诉调用方该装哪个能力，避免拿到 ``None`` 后在远处抛 AttributeError。
+        ``inject`` 仍保留默认 ``None`` 的宽松降级（向后兼容），调用方按需选择：
+        能缺省跑用 ``inject``，必须有才继续用 ``require``。
+        """
+        if name not in self._services:
+            raise RuntimeError(f"服务未注册: {name}")
+        return self._services[name]
+
     def has(self, name: str) -> bool:
         return name in self._services
 
