@@ -247,6 +247,36 @@
 
 ---
 
+## TASK-008：统一错误码契约入基本法 + 多租户经验留痕
+
+- **状态**：**已完成**（2026-12-24 完成）
+- **分支**：`feature-TASK-008-error-code-contract`
+- **打卡**：[flow-TASK-008.md](flow-TASK-008.md)
+- **发起**：2026-12-24
+- **目标**：用户对比发现 2 项重要缺口——① pm-constitution 的「统一错误码枚举」，② pm-suite 的「多租户」。经评估：错误码契约是横切基线纪律，进基本法 + 骨架代码；多租户是特定场景需求且有多种实现策略，先记 `_incubator` 经验，不进基本法内核。
+- **依据**：用户 2026-12-24 指令「错误码枚举加进基本法，多租户先记为 incubator」（= 基本法正文改动的变更单批准）。
+- **范围**：
+  1. `skeleton/.../errors.py` 升级：`ErrorCode(str, Enum)` 唯一注册表 + `RETRYABLE_DEFAULT` 可重试语义；现有 `AppError/ConfigError/ContractError/ValidationError/NotFoundError` 子类映射到枚举成员，保持向后兼容（`str` Enum 成员与字符串值相等，`.code == "E001"` 断言不破）。
+  2. `laws/02-framework.md` 新增「错误码契约」一节 + 升 v1.1→v1.2（用户已确认，属变更单执行）。
+  3. 骨架新增 `tests/test_errors.py` 覆盖枚举唯一性 / retryable / 子类映射 / 字符串兼容。
+  4. `laws/_incubator/` 投 2 份候选：错误码契约（留痕）+ 多租户作为可选装配模式（仅留痕，不实现不改正文）。
+  5. 不动 packs/ 逻辑（errors.py 向后兼容，现有调用无需改）；不动 contracts/ 冻结；不加 error-codes.yaml（枚举即注册表，避免过度设计）。
+- **约束**：
+  - 不退化：self_test 11 场景测试数只增不减、覆盖率不低于基线、现有断言不破。
+  - `laws/` 正文改动依据用户确认指令执行，不超范围。
+  - 零第三方依赖（`enum` 是标准库）。
+  - 不主动 push；本地 commit 等用户要求。
+
+**完成记录（2026-12-24）**：
+- 代码：骨架 `errors.py` 升级（`ErrorCode` 枚举注册表 + `RETRYABLE_DEFAULT` + `__str__` 返回短码值兼容历史字符串断言）；新增 `tests/test_errors.py`（19 测试，覆盖枚举唯一性 / retryable 语义 / 子类映射 / 字符串兼容 / `_resolve_code` 归一化，errors.py 各渲染场景 100% 覆盖）。现有 `ConfigError/ContractError/ValidationError/NotFoundError` 子类映射到枚举成员，各能力包调用零改动。
+- 基本法：`laws/02-framework.md` 新增「错误码契约：枚举化登记 + 可重试语义」一节，v1.1→v1.2（依据用户 2026-12-24 确认 = 变更单批准）。
+- 经验留痕：`laws/_incubator/` 投 2 份候选——错误码契约（已转正留痕）、多租户作为可选装配模式（已评估不进基本法内核，不实现，留痕观察）。
+- 质量：self_test 11 场景全绿，覆盖率 93.62%–95.74%（errors.py 各场景 100%），测试数每场景 +19 只增不减；工厂 `ruff check` / `ruff format --check` / `mypy` 全绿。零退化。
+- 踩坑记录：① ruff isort 默认 `order_by_type`，`from X import` 常量（全大写）排在类前，不是纯字母序；② Python 3.11 中 `class X(str, Enum)` 的 `str(member)` 默认返回 `"X.NAME"` 而非值，需覆盖 `__str__` 返回 `self.value` 才能与历史字符串 `code` 行为一致。
+- 未 push。
+
+---
+
 ## 待启动任务
 
 （暂无）
