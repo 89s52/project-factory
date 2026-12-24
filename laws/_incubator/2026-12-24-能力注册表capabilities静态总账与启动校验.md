@@ -18,3 +18,6 @@
 - 固化到哪一块：02-framework（能力注册表契约）+ contracts（capabilities.toml 总账）
 - 提议人：AI（四项目对比复盘）
 - 日期：2026-12-24
+
+## 状态
+- 已转正：2026-12-24，经用户确认并入 `laws/02-framework.md` v1.1（变更单 TASK-007）。候选原文留痕不删。
