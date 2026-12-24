@@ -40,6 +40,23 @@
 
 能力包的依赖（`requires`）只声明"我需要哪些契约或事件"，不声明"我要调用哪个包的代码"。换一个包的实现不影响其他包；加一个包不需要改已有包。
 
+唯一例外是**组合根（宿主装配层）**：它是唯一允许 import 多个能力包的地方，负责把 Context + Loader + 各能力包装配成可运行进程（见下文「宿主装配层」）。组合根本身不是能力包，不被其他包 import。
+
+## 能力包装配契约（声明式，消灭宿主硬编码）
+
+每个能力包在自身目录放 `manifest.toml`（声明 `id` / `entry_point` / `requires` / `provides` / `protected`），提供 `apply(ctx)` 作为唯一装配入口。宿主（组合根）只做：建 Context → 注册共享服务 → `PluginLoader().discover(root).setup(ctx)`，按依赖拓扑自动装配。
+
+- 包间零 import，只通过 Context（服务注册表 + 事件总线）通信。
+- 加新能力包不动宿主一行代码；依赖关系静态可见可校验；生产可 disable 不 remove。
+- Context 内部组合（非继承）EventBus，对外委托 `emit/on`；`subscribe` 接收 duck-typed bus（只需实现 `subscribe/publish`），无需重写调用方。
+
+## 宿主装配层（组合根 / Composition Root）
+
+内核刻意保持纯（不掺业务运行时），但"纯内核 + 分散能力包"之间必须有一层把它们装配起来——否则生成项目只有裸入口、不能直接跑。这一层就是组合根（骨架 `app.bootstrap()`）。
+
+- 组合根是唯一允许多包 import 的地方，负责：建 Context → 注册内核基础设施服务（带重放）→ `Loader.discover + setup` → 注入持久化 bus → 接 fastapi / queue / worker → 启动读禁用清单。
+- 不进内核（内核保持纯），也不塞进某个能力包（包间不许互 import）；是骨架的薄装配根。纯库项目不需要，不强制所有项目都有。
+
 ## 架构分层
 
 项目内部分三层，禁止跨层调用：
@@ -76,6 +93,44 @@
 
 契约一改，依赖它的能力包全断，所以改契约必须显式说明影响范围，重新生成所有相关项目。
 
+## 服务取用契约：inject 与 require
+
+- `ctx.inject(name, default=None)`：缺服务返回 default（默认 None），不抛错——保证没装能力的纯库项目也能安全启动。
+- `ctx.require(name)`：缺服务抛 `RuntimeError(f"服务未注册: {name}")`，明确指向该装哪个能力。调用方在"必须有"的场景用 `require`，不要用 `inject` 后调 None。
+- 内核提供 `NullService`：缺能力时启动不报错、调用时报清晰错；调用方可按需 `ctx.inject("x", NullService())` 选择"启动宽松、调用显错"。
+
+## 能力注册表（capabilities 静态总账 + 启动校验）
+
+- `contracts/capabilities.toml` 是能力名唯一总账（机器可读，按 group 分组），只列基础设施级通用能力名；业务专属名留给各生成项目自己的 contracts。
+- 插件 manifest 的 `provides` 只能取总账内的能力名；启动期 `PluginLoader.validate_provides` fail-fast，拼错或缺能力名在启动期就报错。
+- 注意：manifest 的 `requires` 存的是**插件 id**（拓扑排序用），不是能力名，不校验。
+- 总账是清单非冻结 schema，但改动需说明影响范围并全链路回归。
+
+## 插件生命周期治理
+
+- **禁用持久化**：`PluginLoader.disable/enable` 落盘到 `<state_dir>/disabled_plugins.json`（原子写 `.tmp + replace`），`setup` 前 `_apply_disabled` 回放，进程重启禁用不复活。`state_dir=None` 为内存模式（向后兼容）。
+- **核心服务重放**：`register_core_service(registrar)` 既注册到当前 ctx，又存入重放列表；`setup` 重建 ctx 后先重放所有 registrar 再装插件，reload / 测试隔离重建不丢基础设施服务。
+- **受保护插件**：manifest 声明 `protected = true`，`disable` 命中即拒绝（loader 层硬保护）；运行中禁禁用（busy 检查）由宿主治理层负责，loader 不感知 worker 状态。
+
+## 事件可靠性：outbox 同事务
+
+- 禁止"先写业务表 → 再发事件"。事件写入必须与业务写入**同事务**，崩溃不丢事件。
+- storage 包提供 `Outbox`（复用调用方连接、同事务 INSERT）+ 重试/死信派发 + duck-typed `OutboxBus`（实现 EventBus 接口）。
+- 内核 EventBus 接口保持稳定，组合根注入持久化 bus 实现；SQLAlchemy 仅出现在 storage 包 extras，不进内核。
+- 与审计链互补：outbox 是待投递队列（面向业务事件分发），审计哈希链是只读历史（面向合规审计）。
+
+## 审计证据：append-only 哈希链
+
+- 审计日志必须可追溯、不可篡改：`h(n) = sha256(h(n-1) + record)`，写 `.ndjson`，只追加不修改。
+- observability 包提供 `AuditChain.append/verify` + `FileAuditBus`（实现 EventBus 接口，`publish` 写哈希链）。
+- `reset()` 只清内存，不清磁盘历史——审计不可抵赖。
+
+## 队列契约：幂等键 + 按能力领取
+
+- `push(payload, idempotency_key=None, capabilities=None)`：带 key 时同 topic 去重，重复提交返回已有 task_id 不重复入队。
+- `claim(lease_seconds=60, capabilities=None)`：只领取 `task.capabilities ⊆ wanted` 的任务，支持多 worker 按能力分工。
+- 参数均有默认值，向后兼容，现有调用不退化。
+
 ## 智能体六支柱（能力包的分组依据）
 
 1. 约束 constraint —— 工具白名单、schema 契约、审批闸、沙箱
@@ -105,6 +160,14 @@
 
 提交前必须跑：ruff（lint+format）/ mypy / pytest + 覆盖率。全绿才可提交，CI 双重拦截。门禁脚本一条命令、退出码 0/非 0、失败点名。
 
+## 模板文件质量保障
+
+`skeleton/` 与 `packs/` 含 `{{cookiecutter}}` 占位符，被工厂 `pyproject.toml` 的 ruff/mypy 排除，工厂自身门禁抓不到模板内的格式/类型问题。模板质量只能靠**生成后跑门禁**（self_test 全量场景）覆盖。因此：
+
+- 模板对可变长输入必须鲁棒：用户输入（如描述）渲染后不能超 88 字符；拆行时加 magic trailing comma 强制保持多行，避免短输入被重新合并回单行。
+- mypy 对 `list[dict]` 做同值类型推断，混入非 str 值会整体退化成 `dict[str, object]` 导致字段访问报错；模板里显式标注 `list[dict[str, Any]]`。
+- self_test 必须覆盖边界输入（长描述 / 特殊字符），不能只用常规短描述场景，否则输入相关缺陷会漏。
+
 ## 文档即接口
 
 模块对外提供什么，靠 README 和 LAYOUT 说明，不靠口头。代码与文档不一致以代码为准，但必须立即补文档。
@@ -114,3 +177,4 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-23 | 初版：提炼合并自原 `DESIGN.md`、`pm-constitution/engineering-constitution.md`、`architecture-constitution.md`，去重重写；三层结构改为 project-factory 自身为基本法层 |
+| v1.1 | 2026-12-24 | 变更单 TASK-007 批准（用户确认）：_incubator 12 条经验转正——能力包解耦补组合根例外；新增「能力包装配契约」「宿主装配层」「服务取用契约」「能力注册表」「插件生命周期治理」「事件可靠性 outbox」「审计哈希链」「队列契约」「模板文件质量保障」 |

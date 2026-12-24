@@ -6,6 +6,8 @@ import json
 
 from {{cookiecutter.project_slug}}.observability import (
     EventMetrics,
+    FileAuditBus,
+    audit,
     load_events,
     metrics,
     query,
@@ -134,3 +136,99 @@ def test_replay_with_and_without_payload() -> None:
     assert lines[0].startswith("[2026-01-01T00:00:01") and "FAIL" in lines[0]
     assert lines[1].startswith("[2026-01-01T00:00:02") and "OK" in lines[1]
     assert '"k": "v"' in lines[1]
+
+
+def test_audit_append_then_verify(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    audit.append(log, {"type": "tool_call", "id": "a1"})
+    audit.append(log, {"type": "review", "id": "a2"})
+    assert audit.verify(log) is True
+    chain = audit.read_chain(log)
+    assert len(chain) == 2
+    assert chain[0]["prev_hash"] == "0" * 64
+    assert chain[1]["prev_hash"] == chain[0]["hash"]
+    assert "hash" in chain[0] and "hash" in chain[1]
+
+
+def test_audit_tamper_fails_verify(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    audit.append(log, {"type": "tool_call", "id": "a1"})
+    audit.append(log, {"type": "review", "id": "a2"})
+    # 篡改第一条：改字段但不重算 hash → verify 应返回 False
+    lines = log.read_text(encoding="utf-8").splitlines()
+    rec = json.loads(lines[0])
+    rec["id"] = "TAMPERED"
+    lines[0] = json.dumps(rec, ensure_ascii=False, separators=(",", ":"))
+    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert audit.verify(log) is False
+
+
+def test_audit_verify_empty(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    assert audit.verify(log) is True  # 空链视为合法
+    assert audit.read_chain(log) == []
+
+
+def test_file_audit_bus_publish_persists_and_queries(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    bus = FileAuditBus(log_path=log, session_id="s1")
+    bus.publish({"type": "tool_call", "actor": "a", "id": "e1", "success": True})
+    bus.publish({"type": "review", "actor": "a", "success": False})
+
+    assert len(bus.events) == 2
+    assert len(bus.of_type("tool_call")) == 1
+    assert bus.of_type("review")[0]["success"] is False
+    # 补全字段落盘
+    chain = audit.read_chain(log)
+    assert len(chain) == 2
+    assert {c.get("id") for c in chain} == {"e1", chain[1].get("id")}
+    assert all("timestamp" in c and "session_id" in c for c in chain)
+    assert all(c["session_id"] == "s1" for c in chain)
+    # 哈希链完整
+    assert audit.verify(log) is True
+    # 内存事件也带上链哈希，便于追溯
+    assert all("hash" in e and "prev_hash" in e for e in bus.events)
+
+
+def test_file_audit_bus_subscriber_exception_isolated(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    bus = FileAuditBus(log_path=log)
+    calls: list[str] = []
+
+    def boom(_: dict) -> None:
+        raise RuntimeError("boom")
+
+    def ok(_: dict) -> None:
+        calls.append("ok")
+
+    bus.subscribe("tool_call", boom)
+    bus.subscribe("tool_call", ok)
+    bus.publish({"type": "tool_call", "id": "e1"})
+    assert calls == ["ok"]  # boom 抛错不影响 ok
+    assert len(bus.events) == 1
+    assert audit.verify(log) is True
+
+
+def test_file_audit_bus_subscribe_unsubscribe(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    bus = FileAuditBus(log_path=log)
+    calls: list[str] = []
+    dispose = bus.subscribe("tool_call", lambda _: calls.append("hit"))
+    bus.publish({"type": "tool_call", "id": "e1"})
+    assert calls == ["hit"]
+    dispose()
+    bus.publish({"type": "tool_call", "id": "e2"})
+    assert calls == ["hit"]  # 撤销后不再触发
+
+
+def test_file_audit_bus_reset_keeps_disk_log(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    log = tmp_path / "audit.ndjson"
+    bus = FileAuditBus(log_path=log)
+    bus.subscribe("tool_call", lambda _: None)
+    bus.publish({"type": "tool_call", "id": "e1"})
+    bus.reset()
+    assert bus.events == []
+    assert not bus._subscribers
+    # 磁盘审计链保留且可验证——审计不可删
+    assert audit.verify(log) is True
+    assert len(audit.read_chain(log)) == 1

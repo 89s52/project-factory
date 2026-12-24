@@ -41,7 +41,16 @@ class FileQueue:
         for name in ("pending", "claimed", "locks"):
             (root / name).mkdir(parents=True, exist_ok=True)
 
-    def push(self, payload: dict[str, object]) -> str:
+    def push(
+        self,
+        payload: dict[str, object],
+        idempotency_key: str | None = None,
+        capabilities: list[str] | None = None,
+    ) -> str:
+        if idempotency_key:
+            existing = self._find_by_idempotency_key(idempotency_key)
+            if existing is not None:
+                return existing
         task_id = uuid.uuid4().hex
         _write_json(
             self._root / "pending" / f"{task_id}.json",
@@ -50,14 +59,23 @@ class FileQueue:
                 "payload": payload,
                 "attempt": 0,
                 "created_at": self._clock(),
+                "idempotency_key": idempotency_key,
+                "capabilities": self._resolve_capabilities(payload, capabilities),
             },
         )
         return task_id
 
-    def claim(self, lease_seconds: int = 60) -> Claimed | None:
-        """先回收过期租约，再按文件名顺序领取。"""
+    def claim(
+        self,
+        lease_seconds: int = 60,
+        capabilities: list[str] | None = None,
+    ) -> Claimed | None:
+        """先回收过期租约，再按文件名顺序领取；capabilities 非空时只领匹配任务。"""
         self._recover_expired()
+        wanted: set[str] | None = set(capabilities) if capabilities is not None else None
         for path in sorted((self._root / "pending").glob("*.json")):
+            if not self._matches_capabilities(path, wanted):
+                continue
             task_id = path.stem
             lock = self._root / "locks" / task_id
             if not self._acquire(lock):
@@ -106,6 +124,37 @@ class FileQueue:
         return {
             name: len(list((self._root / name).glob("*.json"))) for name in ("pending", "claimed")
         }
+
+    @staticmethod
+    def _resolve_capabilities(
+        payload: dict[str, object], capabilities: list[str] | None
+    ) -> list[str]:
+        """显式参数优先；否则取 payload 里的 capabilities；都没有则空列表。"""
+        if capabilities is not None:
+            return list(capabilities)
+        raw = payload.get("capabilities")
+        if isinstance(raw, list):
+            return [str(item) for item in raw]
+        return []
+
+    def _find_by_idempotency_key(self, key: str) -> str | None:
+        """在 pending / claimed 中查找同幂等键的任务，返回其 id。"""
+        for name in ("pending", "claimed"):
+            for path in (self._root / name).glob("*.json"):
+                data = _read_json(path)
+                if str(data.get("idempotency_key")) == key:
+                    return str(data["id"])
+        return None
+
+    @staticmethod
+    def _matches_capabilities(path: Path, wanted: set[str] | None) -> bool:
+        """wanted 为 None 表示不过滤；否则要求任务能力是 wanted 的子集。"""
+        if wanted is None:
+            return True
+        data = _read_json(path)
+        caps = data.get("capabilities")
+        task_caps = cast(list[str], caps) if isinstance(caps, list) else []
+        return set(task_caps) <= wanted
 
     def _acquire(self, lock: Path) -> bool:
         """独占建锁；崩溃遗留的旧锁超时后可由他人接管。"""

@@ -1,3 +1,6 @@
 name = "storage"
-description = "存储抽象：本地文件与 SQLite 两个适配器"
+description = "存储抽象：本地文件与 SQLite 适配器 + Outbox 同事务事件持久化"
 extra = ""
+
+[extras]
+db = ["sqlalchemy>=2.0"]

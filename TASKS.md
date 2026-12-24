@@ -171,6 +171,82 @@
 
 ---
 
+## TASK-006：内核与能力包生产治理增强（9 项经验沉淀 + 多智能体并行考核）
+
+- **状态**：**已完成**（2026-12-24 完成）
+- **分支**：`feature-TASK-006-production-hardening`
+- **打卡**：[flow-TASK-006.md](flow-TASK-006.md)
+- **发起**：2026-12-24
+- **目标**：对比 step-quote / pde-suite / pm-suite / pm-constitution 四个已落地项目，把 project-factory 缺失的 9 项生产治理经验沉淀进来（详见 `laws/_incubator/2026-12-24-*.md`），同时考核多智能体并行实施规范。
+- **基线**：self_test 11 场景全绿、覆盖率达标；工厂门禁 ruff/format/mypy 全绿（2026-12-24 确认）。
+
+### 9 项内容（按归属切分，文件零重叠原则）
+
+1. **宿主装配层**（缺组合根，生成项目不可直接运行）—— 收口阶段由主控做（依赖前面所有新 API）
+2. **插件禁用持久化**（loader 落盘 disabled_plugins.json）—— Agent A
+3. **内核服务重放**（loader.register_core_service，ctx 重建后重放）—— Agent A
+4. **保护插件 + 运行中禁禁用**（loader 白名单 + 宿主 busy 检查）—— Agent A（loader 部分）
+5. **NullService 降级**（context.require + NullService 工具）—— Agent A
+6. **capabilities.toml 静态总账 + 启动校验** —— Agent E
+7. **outbox 同事务**（storage 包增强）—— Agent B
+8. **审计哈希链持久化**（observability 包增强）—— Agent C
+9. **queue 幂等键 + 按能力领取** —— Agent D
+
+### 并行拆分（5 个 agent，文件零重叠）
+
+- **Agent A（内核层）**：改 `skeleton/.../kernel/loader.py`（2/3/4 合并）+ `context.py`（5）+ `kernel/` 新增 NullService。同文件集中，不拆。
+- **Agent B（storage 包）**：改 `packs/storage/`，加 outbox 表 + 同事务写 + dispatcher。依赖 EventBus 接口契约（主控先定）。
+- **Agent C（observability 包）**：改 `packs/observability/`，加哈希链审计 + 持久化 bus 后端。依赖 EventBus 接口契约。
+- **Agent D（queue 包）**：改 `packs/queue/`，push 加 idempotency_key、claim 加 capabilities 过滤。零外部依赖。
+- **Agent E（能力注册表）**：新增 `contracts/capabilities.toml` 总账 + loader 启动校验。与 Agent A 都碰 loader，但 A 改生命周期方法、E 加校验方法，需协调（先 A 后 E，或 A 预留钩子）。
+
+### 已拍板决策
+
+- 内核保持纯，不倒退；运行时装配层是新增的"组合根"，不进内核。
+- 能力包间不互相 import 的规矩不变；组合根（装配层）是唯一例外——需立变更单改 `laws/02-framework.md`（冻结正文），本任务先实现代码，转正条款走后续变更单。
+- EventBus 接口先由主控稳定成契约，B/C 才能动手。
+- 子智能体只改自己负责的代码 + 自己包的测试，**不动 TASKS.md / AI_INDEX.md / flow 文件**，收口由主控统一回写，避免并行冲突。
+- 验证不退化：每个 agent 跑自己包的单测；最后主控跑全量 self_test 11 场景，要求测试数只增不减、覆盖率不低于基线、工厂门禁全绿。
+
+### 约束（必须遵守）
+
+- 不退化：self_test 现有 11 场景测试数只增不减、覆盖率不低于基线
+- `laws/` 正文冻结不动（装配根例外条款本任务只写代码 + 投 _incubator，不改正文）
+- `contracts/` 现有 schema 不动；新增 capabilities.toml 是清单非 schema
+- 零第三方依赖进内核；outbox 依赖 SQLAlchemy 只进 storage 包
+- 模板占位符 `{{cookiecutter}}` 的 ruff 盲区（B023/UP037）靠生成后 self_test 抓，子智能体写模板代码要注意
+- 不主动 push git（本地 commit 等用户要求）
+
+**完成记录**（2026-12-24）：
+- 9 项经验全部落地：①宿主装配层 `app.bootstrap()` ②禁用持久化 `<state_dir>/disabled_plugins.json` ③服务重放 `register_core_service` ④受保护插件 `Plugin.protected` ⑤`NullService` + `Context.require` ⑥能力总账 `contracts/capabilities.toml` + 启动校验 ⑦outbox 同事务 ⑧审计哈希链持久化 ⑨queue 幂等键 + 按能力领取。
+- 多智能体并行：A/B/C/D/E 五 agent 文件零重叠，无冲突；主控收口暴露并修复 2 个跨文件问题（app.py mypy import-untyped、骨架测试断言过死）。
+- 质量：self_test 11 场景全绿（覆盖率 93.23%–95.44%，测试数只增不减），工厂 ruff/format/mypy 全绿；本地 commit，未 push。
+- 待用户确认：9 份 `_incubator/` 经验转正为 laws 正文（laws/ 冻结，不擅改）；`site-packages` 残留清理需授权（共享全局环境，未擅动）。
+
+---
+
+## TASK-007：_incubator 经验转正为基本法正式条款
+
+- **状态**：**已完成**（2026-12-24 完成）
+- **分支**：`feature-TASK-007-laws-promotion`
+- **打卡**：[flow-TASK-007.md](flow-TASK-007.md)
+- **发起**：2026-12-24
+- **目标**：用户确认后，把 `laws/_incubator/` 下 12 份候选经验（9 份 TASK-006 生产治理 + 3 份 2026-12-23 模板/装配经验）并入 `laws/` 正文，升版本号，候选留痕标记「已转正」。
+- **依据**：12 份候选文件的「建议」字段（变更提案）+ 用户 2026-12-24 指令「把 laws/_incubator/ 下的经验转正为正式条款」。
+- **范围**：仅改 `laws/02-framework.md`（12 条全部归属该文）+ 12 份候选文件加状态标记；不动 01-agent / 03-governance（已有相关条款）；不动代码。
+- **约束**：
+  - `laws/` 正文冻结，本任务是用户确认后的变更单执行，非私改。
+  - 不删除候选文件，只追加「已转正」状态标记（留痕）。
+  - 不主动 push；本地 commit 等用户要求。
+  - 合并后必须 self_test 回归确认无退化（生成项目注入 laws 副本，加章节不触发门禁）。
+
+**完成记录**（2026-12-24）：
+- `laws/02-framework.md` 升 v1.0→v1.1，新增 9 节 + 能力包解耦补组合根例外，覆盖全部 12 条候选经验（01-agent / 03-governance 无重复需补，未动）。
+- 12 份候选文件追加「已转正」标记，原文留痕未删。
+- 质量：self_test 11 场景全绿零退化，工厂 ruff/format/mypy 全绿；本地 commit，未 push。
+
+---
+
 ## 待启动任务
 
 （暂无）

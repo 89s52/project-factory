@@ -18,12 +18,21 @@ class Claimed:
 class Queue(Protocol):
     """任务队列契约：push → claim → ack/nack。"""
 
-    def push(self, payload: dict[str, object]) -> str:
-        """入队，返回任务 id。"""
+    def push(
+        self,
+        payload: dict[str, object],
+        idempotency_key: str | None = None,
+        capabilities: list[str] | None = None,
+    ) -> str:
+        """入队，返回任务 id；同 idempotency_key 去重。"""
         ...
 
-    def claim(self, lease_seconds: int = 60) -> Claimed | None:
-        """领取一条任务，空队列返回 None。"""
+    def claim(
+        self,
+        lease_seconds: int = 60,
+        capabilities: list[str] | None = None,
+    ) -> Claimed | None:
+        """领取一条任务；capabilities 非空时只领能力匹配的，空队列返回 None。"""
         ...
 
     def renew(self, task_id: str, lease_seconds: int) -> None:

@@ -1,0 +1,36 @@
+# Project-Factory 能力名唯一注册表（通用基础设施级）
+# manifest.toml 的 provides / requires 只能声明本表已登记的能力名；
+# 启动期由 kernel.capabilities.validate_manifest 校验，未登记名拦截。
+#
+# 本表是【清单】，非冻结 schema：格式机器可读，但不强制冻结版本号。
+# 变更纪律：增删能力名 = 显式说明影响范围（哪些插件/能力包受影响）+ 全链路回归。
+# 业务专属能力名不进此表，留给各生成项目自己的 contracts/。
+
+# ── 运行时（runtime）：任务调度 / 消息 / HTTP 接入 ──
+runtime = [
+  "tasks",
+  "queue",
+  "worker",
+  "bus",
+  "http",
+]
+
+# ── 数据（data）：存储 / 事务外发 / 审计留痕 ──
+data = [
+  "store",
+  "outbox",
+  "audit",
+]
+
+# ── 鉴权（auth）：认证 / 守卫 ──
+auth = [
+  "auth",
+  "guard",
+]
+
+# ── 可观测性（observability）：日志 / 指标 / 链路 ──
+observability = [
+  "log",
+  "metrics",
+  "trace",
+]

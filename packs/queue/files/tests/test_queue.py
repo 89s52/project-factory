@@ -110,3 +110,66 @@ def test_stale_lock_is_taken_over(tmp_path: Path, clock: FakeClock) -> None:
     claimed = queue.claim()
     assert claimed is not None
     assert claimed.id == task_id
+
+
+def test_idempotency_key_returns_same_id(queue: FileQueue) -> None:
+    """同幂等键重复入队只产生一条任务，返回同一 id。"""
+    first = queue.push({"task": "a"}, idempotency_key="order-1")
+    second = queue.push({"task": "a"}, idempotency_key="order-1")
+    assert first == second
+    assert queue.stats() == {"pending": 1, "claimed": 0}
+
+
+def test_different_idempotency_keys_distinct(queue: FileQueue) -> None:
+    """不同幂等键生成不同任务。"""
+    a = queue.push({"task": "a"}, idempotency_key="k-a")
+    b = queue.push({"task": "b"}, idempotency_key="k-b")
+    assert a != b
+    assert queue.stats() == {"pending": 2, "claimed": 0}
+
+
+def test_idempotency_key_dedup_after_claim(queue: FileQueue) -> None:
+    """任务被领取后（在 claimed 目录）仍按幂等键去重。"""
+    task_id = queue.push({"task": "a"}, idempotency_key="k-1")
+    assert queue.claim() is not None
+    again = queue.push({"task": "a"}, idempotency_key="k-1")
+    assert again == task_id
+    assert queue.stats() == {"pending": 0, "claimed": 1}
+
+
+def test_claim_filters_by_capabilities(queue: FileQueue) -> None:
+    """按能力领取只返回能力匹配的任务。"""
+    gpu_id = queue.push({"task": "gpu"}, capabilities=["gpu"])
+    cpu_id = queue.push({"task": "cpu"}, capabilities=["cpu"])
+    got = queue.claim(capabilities=["cpu"])
+    assert got is not None
+    assert got.id == cpu_id
+    assert queue.stats() == {"pending": 1, "claimed": 1}
+    assert queue.claim(capabilities=["cpu"]) is None
+    gpu = queue.claim(capabilities=["gpu"])
+    assert gpu is not None
+    assert gpu.id == gpu_id
+
+
+def test_claim_capabilities_subset_match(queue: FileQueue) -> None:
+    """任务能力是 worker 能力子集时才可领取。"""
+    queue.push({"task": "render"}, capabilities=["gpu", "mem"])
+    assert queue.claim(capabilities=["gpu"]) is None
+    got = queue.claim(capabilities=["gpu", "mem", "cpu"])
+    assert got is not None
+
+
+def test_claim_without_capabilities_matches_all(queue: FileQueue) -> None:
+    """不传 capabilities 不过滤，任意任务都能领。"""
+    queue.push({"task": "gpu"}, capabilities=["gpu"])
+    got = queue.claim()
+    assert got is not None
+    assert got.payload == {"task": "gpu"}
+
+
+def test_capabilities_read_from_payload(queue: FileQueue) -> None:
+    """未显式传 capabilities 时从 payload 读取。"""
+    queue.push({"task": "x", "capabilities": ["alpha"]})
+    assert queue.claim(capabilities=["beta"]) is None
+    got = queue.claim(capabilities=["alpha"])
+    assert got is not None
